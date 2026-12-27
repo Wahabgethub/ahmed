@@ -1,4 +1,13 @@
 import sys
+
+# Build test: make sure every library loads inside the packaged app
+if "--selftest" in sys.argv:
+    try:
+        import database, exporter, processor, ui.app
+    except BaseException:
+        sys.exit(1)
+    sys.exit(0)
+
 from tkinter import Tk, messagebox
 import database as db
 from ui.app import App
