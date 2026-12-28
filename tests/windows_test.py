@@ -29,6 +29,8 @@ def click(win, x, y):
 
 def choose(main, x, title, folder, name, save_y):
     click(main, x, 148)
+    time.sleep(2)
+    print("windows:", [w.window_text() for w in Desktop(backend="win32").windows(visible_only=True) if w.window_text()], flush=True)
     dialog = window(title)
     send_keys(str(folder) + "{ENTER}", with_spaces=True)
     time.sleep(3)
@@ -52,6 +54,7 @@ shot("start")
 rect = main.client_rect()
 print("window", rect)
 click(main, 74, 157)
+shot("import_page")
 choose(main, 364, "Booking file chunein", SAMPLES, "old_excel_title.xls", 252)
 choose(main, 616, "Delivered file chunein", delivered, "delivered.xls", 76)
 shot("ready")
