@@ -1,4 +1,4 @@
-import os, threading
+import threading, traceback
 from datetime import datetime
 from pathlib import Path
 from tkinter import ttk, filedialog, messagebox
@@ -20,8 +20,7 @@ class App(ctk.CTk):
         ctk.set_default_color_theme("blue")
         super().__init__()
         self.title("Parcel Matching & Tracking Management System")
-        self.geometry("1240x760")
-        self.minsize(1080, 660)
+        self.fit_screen()
         self.configure(fg_color=("#EEF1F6", "#111827"))
         self.data = self.view = None
         self.page, self.busy = 0, False
@@ -61,6 +60,24 @@ class App(ctk.CTk):
         self.style_table()
         self.show("Dashboard")
         self.after(100, self.refresh)
+
+    def fit_screen(self):
+        """Keep the whole window on screen on small or zoomed (125%, 150%) laptops."""
+        scale = self._get_window_scaling()
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        w, h = min(1240, int(sw / scale) - 10), min(760, int(sh / scale) - 90)
+        self.minsize(min(1000, w), min(560, h))
+        self.geometry(f"{w}x{h}+{max(0, int((sw - w * scale) / 2))}+{max(0, int((sh - h * scale) / 3))}")
+
+    def report_callback_exception(self, kind, error, trace):
+        """The installed app has no console, so show errors instead of losing them."""
+        text = "".join(traceback.format_exception(kind, error, trace))
+        try:
+            with open(db.BASE / "error_log.txt", "a", encoding="utf-8") as f:
+                f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\n{text}\n")
+        except OSError:
+            pass
+        messagebox.showerror("Masla hua", f"{error}\n\nTafseel is file mein hai:\n{db.BASE / 'error_log.txt'}")
 
     def font(self, size, weight="normal"):
         return ctk.CTkFont("Segoe UI", size, weight)
@@ -125,10 +142,10 @@ class App(ctk.CTk):
 
         filters = ctk.CTkFrame(page, fg_color=CARD, corner_radius=12)
         filters.grid(row=1, column=0, sticky="ew", padx=5, pady=10)
-        self.search = ctk.CTkEntry(filters, placeholder_text="Search CN ya customer name", width=240)
-        self.city = ctk.CTkOptionMenu(filters, values=["All cities"], command=lambda _: self.apply())
-        self.start = ctk.CTkEntry(filters, placeholder_text="From DD-MM-YYYY", width=135)
-        self.end = ctk.CTkEntry(filters, placeholder_text="To DD-MM-YYYY", width=135)
+        self.search = ctk.CTkEntry(filters, placeholder_text="Search CN ya customer name", width=170)
+        self.city = ctk.CTkOptionMenu(filters, values=["All cities"], width=112, command=lambda _: self.apply())
+        self.start = ctk.CTkEntry(filters, placeholder_text="From DD-MM-YYYY", width=122)
+        self.end = ctk.CTkEntry(filters, placeholder_text="To DD-MM-YYYY", width=122)
         for w in (self.search, self.city, self.start, self.end):
             w.pack(side="left", padx=6, pady=10)
         self.timer = None
@@ -282,7 +299,8 @@ class App(ctk.CTk):
                         lambda _: messagebox.showinfo("Ho gaya", f"Backup saved:\n{path}"))
 
     def browse_backup(self):
-        path = filedialog.askopenfilename(filetypes=[("Backup", "*.db *.zip")])
+        path = filedialog.askopenfilename(parent=self, title="Backup file chunein",
+                                          filetypes=[("Backup", ("*.db", "*.zip")), ("All files", "*.*")])
         if path:
             self.restore(path)
 

@@ -1,5 +1,5 @@
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import TclError, filedialog, messagebox
 import customtkinter as ctk
 import database as db
 import processor
@@ -7,13 +7,15 @@ import processor
 SLOTS = {"booking": ("Booking file", "#0F766E"), "delivered": ("Delivered file", "#15803D"),
          "return": ("Return file", "#B91C1C")}
 NONE = "(none)"
+FILE_TYPES = [("Excel / CSV files", ("*.xlsx", "*.xls", "*.xlsm", "*.xlsb", "*.csv")), ("All files", "*.*")]
 
 class MappingDialog(ctk.CTkToplevel):
     def __init__(self, master, slot, df, on_ok):
         super().__init__(master)
         self.title(f"Columns match karein: {SLOTS[slot][0]}")
-        self.geometry("460x360")
-        self.transient(master.winfo_toplevel())
+        top = master.winfo_toplevel()
+        self.geometry(f"470x380+{top.winfo_rootx() + 260}+{top.winfo_rooty() + 90}")
+        self.transient(top)
         fields = processor.FIELDS if slot == "booking" else {"cn": "CN Number"}
         saved, guess = db.get_mapping(slot), processor.autodetect(df.columns)
         menus = {}
@@ -35,7 +37,19 @@ class MappingDialog(ctk.CTkToplevel):
             on_ok(mapping)
 
         ctk.CTkButton(self, text="Save columns", command=ok).grid(row=len(fields), column=1, pady=18, sticky="e")
-        self.after(150, self.grab_set)
+        # customtkinter hides and re-shows new windows on Windows, so come to the front after that
+        self.after(300, self.bring_front)
+
+    def bring_front(self):
+        if not self.winfo_exists():
+            return
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+        try:
+            self.grab_set()
+        except TclError:
+            self.after(200, self.bring_front)
 
 class ImportPanel(ctk.CTkFrame):
     def __init__(self, master, app):
@@ -55,7 +69,8 @@ class ImportPanel(ctk.CTkFrame):
                       command=self.process).grid(row=1, column=0, columnspan=3, pady=20, padx=8, sticky="ew")
 
     def browse(self, slot):
-        path = filedialog.askopenfilename(filetypes=[("Excel / CSV", "*.xlsx *.csv")])
+        path = filedialog.askopenfilename(parent=self.winfo_toplevel(), title=f"{SLOTS[slot][0]} chunein",
+                                          filetypes=FILE_TYPES)
         if not path:
             return
         def loaded(df):
