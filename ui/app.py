@@ -65,9 +65,9 @@ class App(ctk.CTk):
         """Keep the whole window on screen on small or zoomed (125%, 150%) laptops."""
         scale = self._get_window_scaling()
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        w, h = min(1240, int(sw / scale) - 10), min(760, int(sh / scale) - 90)
+        w, h = min(1240, int(sw / scale) - 10), min(760, int(sh / scale) - 125)
         self.minsize(min(1000, w), min(560, h))
-        self.geometry(f"{w}x{h}+{max(0, int((sw - w * scale) / 2))}+{max(0, int((sh - h * scale) / 3))}")
+        self.geometry(f"{w}x{h}+{max(0, int((sw - w * scale) / 2))}+{max(0, int((sh - h * scale) / 2 - 50 * scale))}")
 
     def report_callback_exception(self, kind, error, trace):
         """The installed app has no console, so show errors instead of losing them."""
@@ -142,10 +142,10 @@ class App(ctk.CTk):
 
         filters = ctk.CTkFrame(page, fg_color=CARD, corner_radius=12)
         filters.grid(row=1, column=0, sticky="ew", padx=5, pady=10)
-        self.search = ctk.CTkEntry(filters, placeholder_text="Search CN ya customer name", width=170)
-        self.city = ctk.CTkOptionMenu(filters, values=["All cities"], width=112, command=lambda _: self.apply())
-        self.start = ctk.CTkEntry(filters, placeholder_text="From DD-MM-YYYY", width=122)
-        self.end = ctk.CTkEntry(filters, placeholder_text="To DD-MM-YYYY", width=122)
+        self.search = ctk.CTkEntry(filters, placeholder_text="Search CN ya customer name", width=150)
+        self.city = ctk.CTkOptionMenu(filters, values=["All cities"], width=105, command=lambda _: self.apply())
+        self.start = ctk.CTkEntry(filters, placeholder_text="From DD-MM-YYYY", width=126)
+        self.end = ctk.CTkEntry(filters, placeholder_text="To DD-MM-YYYY", width=126)
         for w in (self.search, self.city, self.start, self.end):
             w.pack(side="left", padx=6, pady=10)
         self.timer = None
@@ -156,7 +156,7 @@ class App(ctk.CTk):
         for w in (self.search, self.start, self.end):
             w.bind("<KeyRelease>", typed)
         for kind in ("pdf", "xlsx"):
-            ctk.CTkButton(filters, text=f"Export {'PDF' if kind == 'pdf' else 'Excel'}", width=100,
+            ctk.CTkButton(filters, text=f"Export {'PDF' if kind == 'pdf' else 'Excel'}", width=88,
                           command=lambda k=kind: self.export(k)).pack(side="right", padx=6)
 
         self.tabs = ctk.CTkSegmentedButton(page, values=list(TABS), height=36, command=lambda _: self.apply())
@@ -167,7 +167,7 @@ class App(ctk.CTk):
         box.grid(row=3, column=0, sticky="nsew", padx=5, pady=8)
         cols = exporter.HEAD
         self.table = ttk.Treeview(box, columns=cols, show="headings", style="P.Treeview")
-        for c, w in zip(cols, (180, 220, 130, 110, 110, 90)):
+        for c, w in zip(cols, (150, 165, 100, 95, 95, 80)):
             self.table.heading(c, text=c)
             self.table.column(c, width=w, anchor="e" if c == "COD Amount" else "w")
         scroll = ctk.CTkScrollbar(box, command=self.table.yview)
