@@ -15,6 +15,9 @@ jobs:
           python-version: "3.11"
       - run: .\build.bat
         shell: cmd
+      - if: failure()
+        shell: pwsh
+        run: if (Test-Path selftest_error.txt) { Get-Content selftest_error.txt }
       - run: choco install innosetup -y
       - name: Compile installer
         shell: pwsh
@@ -22,6 +25,19 @@ jobs:
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
           & $iscc.FullName installer.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Install the setup file and use the app like a client
+        shell: pwsh
+        run: |
+          $p = Start-Process Output\ParcelTracker_Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit 1 }
+          pip install -q pywinauto==0.6.9 pillow
+          python tests\windows_test.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: shots
       - uses: actions/upload-artifact@v4
         with:
           name: ParcelTracker_Setup
