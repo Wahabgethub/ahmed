@@ -1,10 +1,30 @@
 import sys
 
-# Build test: make sure every library loads inside the packaged app
+# Build test: open the packaged app and read every sample file with it
 if "--selftest" in sys.argv:
     try:
-        import database, exporter, processor, ui.app
+        import tempfile
+        from pathlib import Path
+        import database, exporter, processor
+        database.BASE = Path(tempfile.mkdtemp())
+        database.DB, database.BACKUPS = database.BASE / "test.db", database.BASE / "backups"
+        database.connect.__defaults__ = (database.DB,)
+        database.init()
+        from ui.app import App
+        app = App()
+        app.update()
+        app.destroy()
+        files = sorted(Path(sys.argv[sys.argv.index("--selftest") + 1]).iterdir())
+        assert files
+        for f in files:
+            df = processor.read_file(str(f))
+            data = processor.prepare(df, processor.autodetect(df.columns))
+            assert list(data["cn"]) == ["001234567890123", "PX-1002"], (f.name, list(data["cn"]))
+            assert list(data["cod"]) == [1500.0, 2250.0], (f.name, list(data["cod"]))
     except BaseException:
+        import traceback
+        with open("selftest_error.txt", "w", encoding="utf-8") as out:
+            traceback.print_exc(file=out)
         sys.exit(1)
     sys.exit(0)
 
