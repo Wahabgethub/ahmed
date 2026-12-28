@@ -1,5 +1,6 @@
 """Uses the installed app like a client would: Browse, pick an old .xls, save columns, process."""
-import os, sqlite3, subprocess, sys, time
+import ctypes, os, sqlite3, subprocess, sys, time
+from ctypes import wintypes
 from pathlib import Path
 from PIL import ImageGrab
 from pywinauto import Desktop, mouse
@@ -23,8 +24,9 @@ def window(title, wait=40):
     sys.exit(f"Window not found: {title}")
 
 def click(win, x, y):
-    left, top = win.client_to_screen((0, 0))
-    mouse.click(coords=(left + x, top + y))
+    point = wintypes.POINT(x, y)
+    ctypes.windll.user32.ClientToScreen(win.handle, ctypes.byref(point))
+    mouse.click(coords=(point.x, point.y))
     time.sleep(1)
 
 def choose(main, x, title, folder, name, save_y):
@@ -39,7 +41,6 @@ def choose(main, x, title, folder, name, save_y):
     columns = window("Columns match karein.*")
     time.sleep(1.5)
     shot(f"columns_{name.split('.')[0]}")
-    import ctypes
     front = ctypes.windll.user32.GetForegroundWindow()
     assert front == columns.handle, "The columns window opened behind the app"
     click(columns, 333, save_y)
